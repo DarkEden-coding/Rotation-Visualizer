@@ -1,0 +1,13 @@
+[project]
+name = "function-viz-tests"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24.0",
+    "sympy>=1.12",
+    "pytest>=7.4.0",
+    "scipy>=1.11.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

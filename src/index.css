@@ -1,0 +1,91 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --accent: #ff7b00;
+    --accent-hover: #ff8c1a;
+    --accent-dark: #cc6200;
+    --bg-main: #3a3a3a;
+    --bg-elevated: #4a4a4a;
+    --bg-elevated-hover: #525252;
+    --text-primary: #e8e8e8;
+    --text-secondary: #b8b8b8;
+    --text-tertiary: #888888;
+    --border: #5a5a5a;
+    color-scheme: dark;
+  }
+
+  body {
+    @apply antialiased text-[#e8e8e8];
+    background-color: var(--bg-main);
+  }
+
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: #5a5a5a;
+    @apply rounded-full transition-colors;
+  }
+  
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: #6a6a6a;
+  }
+}
+
+@layer utilities {
+  .shadow-md-elevated {
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 
+                0 2px 4px -1px rgba(0, 0, 0, 0.2),
+                0 8px 16px -4px rgba(0, 0, 0, 0.2);
+  }
+
+  .shadow-lg-elevated {
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 
+                0 4px 6px -2px rgba(0, 0, 0, 0.3),
+                0 20px 25px -5px rgba(0, 0, 0, 0.3);
+  }
+
+  .shadow-xl-elevated {
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 
+                0 10px 10px -5px rgba(0, 0, 0, 0.3),
+                0 30px 40px -10px rgba(0, 0, 0, 0.4),
+                -10px 0 25px -5px rgba(0, 0, 0, 0.3);
+  }
+
+  .shadow-accent-glow {
+    box-shadow: 0 0 20px -5px var(--accent);
+  }
+  
+  .panel-surface-sidebar {
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border);
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 
+                0 10px 10px -5px rgba(0, 0, 0, 0.3),
+                0 30px 40px -10px rgba(0, 0, 0, 0.4);
+  }
+  
+  .panel-surface-view {
+    background-color: var(--bg-elevated);
+    border: 1px solid var(--border);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 
+                0 4px 6px -2px rgba(0, 0, 0, 0.3),
+                0 20px 25px -5px rgba(0, 0, 0, 0.3);
+  }
+}
+
+/* Base transitions */
+* {
+  @apply transition-colors duration-200;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  @apply hover:scale-125 transition-transform duration-200;
+}
