@@ -738,6 +738,7 @@ export const floodFillRegion = (
   const visited = new Set<string>();
   const filled = new Set<string>();
   const queue: [number, number][] = [[seedGridX, seedGridY]];
+  let touchesEdge = false;
   
   const key = (gx: number, gy: number) => `${gx},${gy}`;
   
@@ -763,6 +764,10 @@ export const floodFillRegion = (
     
     // Mark as filled
     filled.add(k);
+
+    if (gx === 0 || gy === 0 || gx === resolution - 1 || gy === resolution - 1) {
+      touchesEdge = true;
+    }
     
     // Add 4-connected neighbors
     queue.push([gx + 1, gy]);
@@ -771,7 +776,7 @@ export const floodFillRegion = (
     queue.push([gx, gy - 1]);
   }
   
-  if (filled.size === 0) return [];
+  if (filled.size === 0 || touchesEdge) return [];
   
   // Extract boundary points from filled region
   return extractBoundaryFromGrid(filled, functions, xMin, yMin, dx, dy);

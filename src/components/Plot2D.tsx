@@ -90,13 +90,23 @@ export const Plot2D = ({
     rangeRange[0] + ((height - screenY - padding) / (height - 2 * padding)) * (rangeRange[1] - rangeRange[0]),
   [height, padding]);
 
+  const getSvgPoint = useCallback((clientX: number, clientY: number) => {
+    if (!svgRef.current) return null;
+    const rect = svgRef.current.getBoundingClientRect();
+    const scale = Math.min(rect.width / width, rect.height / height);
+    const offsetX = (rect.width - width * scale) / 2;
+    const offsetY = (rect.height - height * scale) / 2;
+    const svgX = (clientX - rect.left - offsetX) / scale;
+    const svgY = (clientY - rect.top - offsetY) / scale;
+    return { svgX, svgY };
+  }, [width, height]);
+
   const handleWheel = useCallback((event: React.WheelEvent<SVGSVGElement>) => {
     if (mode !== 'advanced' || !onViewRegionChange || !svgRef.current) return;
     event.preventDefault();
-
-    const rect = svgRef.current.getBoundingClientRect();
-    const svgX = (event.clientX - rect.left) * (width / rect.width);
-    const svgY = (event.clientY - rect.top) * (height / rect.height);
+    const svgPoint = getSvgPoint(event.clientX, event.clientY);
+    if (!svgPoint) return;
+    const { svgX, svgY } = svgPoint;
 
     const domainSpan = domain[1] - domain[0];
     const rangeSpan = range[1] - range[0];
@@ -131,10 +141,9 @@ export const Plot2D = ({
   const handleMouseDown = useCallback((event: React.MouseEvent<SVGSVGElement>) => {
     if (mode !== 'advanced' || !onViewRegionChange || event.button !== 0 || !svgRef.current) return;
     event.preventDefault();
-
-    const rect = svgRef.current.getBoundingClientRect();
-    const svgX = (event.clientX - rect.left) * (width / rect.width);
-    const svgY = (event.clientY - rect.top) * (height / rect.height);
+    const svgPoint = getSvgPoint(event.clientX, event.clientY);
+    if (!svgPoint) return;
+    const { svgX, svgY } = svgPoint;
 
     const startDomain: [number, number] = [domain[0], domain[1]];
     const startRange: [number, number] = [range[0], range[1]];
@@ -150,10 +159,9 @@ export const Plot2D = ({
     if (mode !== 'advanced' || !onViewRegionChange || !dragState.current) return;
     event.preventDefault();
     if (!svgRef.current) return;
-
-    const rect = svgRef.current.getBoundingClientRect();
-    const svgX = (event.clientX - rect.left) * (width / rect.width);
-    const svgY = (event.clientY - rect.top) * (height / rect.height);
+    const svgPoint = getSvgPoint(event.clientX, event.clientY);
+    if (!svgPoint) return;
+    const { svgX, svgY } = svgPoint;
 
     const { startDomain, startRange, startGraphPoint } = dragState.current;
     const graphX = screenToGraphX(svgX, startDomain);
@@ -186,20 +194,15 @@ export const Plot2D = ({
   // Handle SVG click for region selection
   const handleSvgClick = useCallback((e: React.MouseEvent<SVGSVGElement>) => {
     if (mode !== 'advanced' || !onPointClick || !svgRef.current) return;
-    
-    const svg = svgRef.current;
-    const rect = svg.getBoundingClientRect();
-    
-    // Get click position relative to SVG
-    const svgX = (e.clientX - rect.left) * (width / rect.width);
-    const svgY = (e.clientY - rect.top) * (height / rect.height);
-    
-    // Convert to graph coordinates
-    const graphX = xInverseScale(svgX);
-    const graphY = yInverseScale(svgY);
-    
+    const svgPoint = getSvgPoint(e.clientX, e.clientY);
+    if (!svgPoint) return;
+    const { svgX, svgY } = svgPoint;
+
+    const graphX = screenToGraphX(svgX, domain);
+    const graphY = screenToGraphY(svgY, range);
+
     onPointClick({ x: graphX, y: graphY });
-  }, [mode, onPointClick, domain, range, width, height]);
+  }, [mode, onPointClick, domain, range, getSvgPoint]);
 
   const pathData = useMemo(() => {
     if (mode === 'simple' && points.length < 2) return '';
@@ -302,6 +305,9 @@ export const Plot2D = ({
             <feGaussianBlur stdDeviation="2" result="blur" />
             <feComposite in="SourceGraphic" in2="blur" operator="over" />
           </filter>
+          <clipPath id="plotClip">
+            <rect x={padding} y={padding} width={width - 2 * padding} height={height - 2 * padding} />
+          </clipPath>
         </defs>
 
         {/* Grid lines */}
@@ -330,48 +336,48 @@ export const Plot2D = ({
           <line x1={customAxisPos} y1={padding} x2={customAxisPos} y2={height - padding} stroke="#ff7b00" strokeWidth="1.5" strokeDasharray="3,3" />
         )}
 
-        {/* Advanced Mode: Active Enclosed Region */}
-        {mode === 'advanced' && enclosedRegionPath && (
-          <path d={enclosedRegionPath} fill="rgba(255, 123, 0, 0.15)" stroke="none" />
-        )}
-
-        {/* Advanced Mode: Multiple Function Paths */}
-        {mode === 'advanced' && functionPaths.map((fp) => (
-          <path
-            key={fp.id}
-            d={fp.path}
-            fill="none"
-            stroke={fp.color}
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            opacity={0.9}
-          />
-        ))}
-
-        {/* Advanced Mode: Custom Axis Line */}
-        {mode === 'advanced' && customAxisLine && (
-          customAxisLine.type === 'vertical' ? (
-            <line
-              x1={customAxisLine.x}
-              y1={customAxisLine.y1}
-              x2={customAxisLine.x}
-              y2={customAxisLine.y2}
-              stroke="#ff7b00"
-              strokeWidth="1.5"
-              strokeDasharray="3,3"
-            />
-          ) : (
-            <line
-              x1={customAxisLine.x1}
-              y1={customAxisLine.y1}
-              x2={customAxisLine.x2}
-              y2={customAxisLine.y2}
-              stroke="#ff7b00"
-              strokeWidth="1.5"
-              strokeDasharray="3,3"
-            />
-          )
+        {/* Advanced Mode: Clipped drawing area for function paths and region fills */}
+        {mode === 'advanced' && (
+          <g clipPath="url(#plotClip)">
+            {enclosedRegionPath && (
+              <path d={enclosedRegionPath} fill="rgba(255, 123, 0, 0.15)" stroke="none" />
+            )}
+            {functionPaths.map((fp) => (
+              <path
+                key={fp.id}
+                d={fp.path}
+                fill="none"
+                stroke={fp.color}
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                opacity={0.9}
+              />
+            ))}
+            {customAxisLine && (
+              customAxisLine.type === 'vertical' ? (
+                <line
+                  x1={customAxisLine.x}
+                  y1={customAxisLine.y1}
+                  x2={customAxisLine.x}
+                  y2={customAxisLine.y2}
+                  stroke="#ff7b00"
+                  strokeWidth="1.5"
+                  strokeDasharray="3,3"
+                />
+              ) : (
+                <line
+                  x1={customAxisLine.x1}
+                  y1={customAxisLine.y1}
+                  x2={customAxisLine.x2}
+                  y2={customAxisLine.y2}
+                  stroke="#ff7b00"
+                  strokeWidth="1.5"
+                  strokeDasharray="3,3"
+                />
+              )
+            )}
+          </g>
         )}
 
         {/* Simple Mode: Function path */}

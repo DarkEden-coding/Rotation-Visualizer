@@ -154,16 +154,17 @@ export function App() {
   // Handle point click for region selection using flood fill
   const handleRegionSelect = useCallback((point: Point) => {
     if (mode !== 'advanced' || functions.length < 2) return;
-    
+
     setLastClickPoint(point);
     const expressions = functions.map(f => f.expression);
+    const currentRegion = advancedViewRegion ?? { domain: xDomain, range: yRange };
     const region = floodFillRegionHighRes(
       point,
       expressions,
-      xDomain,
-      yRange
+      currentRegion.domain,
+      currentRegion.range
     );
-    
+
     if (region.length === 0) {
       setSelectionError('No valid region found at this point');
       setFloodFilledRegion([]);
